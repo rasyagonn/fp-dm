@@ -1,103 +1,88 @@
-# Jigsaw Toxic Comment Classification
+# Jigsaw Toxic Comment Classification — Strategi Eksperimen V2
 
-## Gambaran proyek
+Proyek Data Mining ini membandingkan model klasik dan DistilBERT untuk menandai komentar Wikipedia berbahasa Inggris yang perlu ditinjau. Target Jigsaw berurutan dari `toxic`, `severe_toxic`, `obscene`, `threat`, `insult`, hingga `identity_hate`. Satu komentar dapat memiliki nol, satu, atau beberapa label positif. [Dataset Kaggle](https://www.kaggle.com/competitions/jigsaw-toxic-comment-classification-challenge/data)
 
-Deteksi komentar toksik membantu menandai komentar yang perlu ditinjau moderator. Proyek ini memakai komentar Wikipedia dari Jigsaw untuk memprediksi `toxic`, `severe_toxic`, `obscene`, `threat`, `insult`, dan `identity_hate`. Satu komentar bisa memiliki beberapa label positif atau semua label bernilai `0`. Karena itu, proyek ini menggunakan klasifikasi multi-label. Tujuan akhirnya adalah membandingkan pendekatan machine learning klasik dengan DistilBERT.
+## Tujuan
+1. Memastikan dataset bersih, konsisten, dan dipisahkan tanpa kebocoran.
+2. Membandingkan baseline **Logistic Regression, Multinomial Naive Bayes, Linear SVM, dan DistilBERT** dalam satu tabel evaluasi.
+3. Mengembangkan teknik class imbalance, representasi teks, DistilBERT, dan decision threshold secara **paralel**.
+4. Mengintegrasikan tiga komponen relevan pada model utama, melakukan ablation study, lalu final test.
 
-## Dataset dan preprocessing
+## Data bersama
 
-- **Pemeriksaan kualitas.** Dataset berlabel awal berisi 159.571 komentar. Master memeriksa missing values, komentar kosong, ID ganda, dan nilai label di luar `0` dan `1`. Keempat pemeriksaan itu tidak menemukan masalah.
-- **Duplikat.** Master memakai huruf kecil dan normalisasi whitespace sebagai kunci pengecekan duplikat. Dari 235 kelompok duplikat ternormalisasi, 41 kelompok memiliki konflik label. Kurasi mengeluarkan 84 baris dari kelompok berkonflik dan 215 salinan berlabel identik. Tersisa **159.272 komentar**.
-- **Cleaning.** Master mendekode entitas HTML dan merapikan whitespace untuk membuat `clean_text`, sambil menyimpan teks asli dan kapitalisasi. Pemeriksaan setelah cleaning menemukan 0 duplikat tambahan.
-- **Split bersama.** Iterative multi-label stratification dengan seed 42 menghasilkan **127.417 train**, **15.927 validation**, dan **15.928 test**. Master memeriksa ID, teks ternormalisasi, dan ketersediaan keenam label pada setiap split.
-- **Shared TF-IDF.** Word TF-IDF memakai unigram dan bigram. Character TF-IDF memakai n-gram 3–5 karakter. Vocabulary dan IDF dipelajari dari train. Validation dan test ditransformasi memakai vectorizer yang sama. Setiap skenario membaca artefak sesuai urutan baris CSV master.
+Master memeriksa data kosong, ID dan teks duplikat, serta validitas keenam target. Output sebelumnya mencatat **159.571** komentar awal dan **159.272** setelah kurasi. Kurasi mengeluarkan 84 baris dari kelompok berkonflik dan 215 salinan berlabel identik. Master menghasilkan `clean_text` dengan decoding entitas HTML dan normalisasi whitespace, termasuk strip. Teks asli dan label tetap tersimpan.
 
-## Desain eksperimen
+Iterative multi-label stratification dengan seed 42 menyiapkan tiga file bersama di `data/processed/`.
 
-E0 adalah baseline bersama. E1–E4 adalah empat eksperimen klasik yang dikembangkan masing-masing anggota. E5 direncanakan sebagai tahap deep learning terpisah.
+| Split | Nama CSV | Baris |
+|---|---|---:|
+| Train | `jigsaw_train_split.csv` | 127.417 |
+| Validation | `jigsaw_validation_split.csv` | 15.927 |
+| Test internal | `jigsaw_test_split.csv` | 15.928 dari output master tersimpan |
 
-| Skenario | Fitur dan model | Pertanyaan atau fokus pengembangan |
-| --- | --- | --- |
-| [E0 — Baseline](notebooks/E0_baseline.ipynb) | Word TF-IDF + Logistic Regression | Ukur acuan awal. Uji preprocessing pendahuluan tersimpan di bagian 6. |
-| [E1 — Naive Bayes](notebooks/E1_naive_bayes.ipynb) | Word TF-IDF + Multinomial Naive Bayes | Bandingkan classifier probabilistik sederhana dengan E0. Selanjutnya, pelajari pengaruh `alpha` dan kesalahan pada label langka. |
-| [E2 — Weighted Logistic Regression](notebooks/E2_weighted_lr.ipynb) | Word TF-IDF + Logistic Regression berbobot | Bandingkan precision dan recall tiap label saat `class_weight="balanced"` dipakai. |
-| [E3 — Character TF-IDF](notebooks/E3_character_tfidf.ipynb) | Character TF-IDF + Logistic Regression | Periksa apakah n-gram karakter membantu mengenali variasi ejaan. Catat juga waktu training. |
-| [E4 — Linear SVM](notebooks/E4_linear_svm.ipynb) | Word TF-IDF + LinearSVC | Bandingkan F1, Average Precision, dan waktu training dengan E0. Gunakan decision score untuk AP. |
-| E5 — DistilBERT | Tokenizer dan representasi kontekstual | Mulai dengan audit panjang token, lalu gunakan split yang sama untuk klasifikasi enam label. Statusnya masih rencana. |
+Word TF-IDF memakai unigram dan bigram, lowercase oleh vectorizer, `min_df=3`, `max_features=100000`, `sublinear_tf=True`, serta normalisasi L2. Vocabulary dan IDF dipelajari dari train. LR, NB, dan SVM memakai matriks yang sama. S3 juga memakai Character TF-IDF bersama, sedangkan S4 menggunakan tokenizer DistilBERT pada split yang sama.
 
-## Struktur proyek
+## Skenario
+| Skenario | Fokus | Peran |
+|---|---|---|
+| [S1](notebooks/S1_model_benchmarking.ipynb) | Benchmark LR, Multinomial NB, Linear SVM, Decision Tree, Random Forest, dan DistilBERT | Lima model klasik sudah diuji. DistilBERT menunggu S4. |
+| [S2](notebooks/S2_class_imbalance.ipynb) | Imbalance | Siap memilih satu varian per run, yaitu kontrol, balanced weighting, custom weighting, atau label-aware oversampling train. |
+| [S3](notebooks/S3_text_representation.ipynb) | Representasi teks | Siap memilih Word, Character, Hybrid, atau Weighted Hybrid TF-IDF. Classifier kontrolnya Logistic Regression tanpa bobot. |
+| [S4](notebooks/S4_deep_learning.ipynb) | Deep learning | Kode baseline DistilBERT dan audit token sudah disiapkan. Baseline belum dijalankan. |
+| S5 | Optimasi threshold | Mulai dari skor validation. Rencana mencakup default, global, per label, serta batas precision/recall. Belum ada notebook evaluasi lama yang cocok digunakan ulang. |
 
-```text
-.
-├── README.md
-├── AGENTS.md
-├── .gitignore
-├── 01_jigsaw_eda_simple.ipynb        # Referensi EDA awal dari ZIP Kaggle
-├── data/                           # Lokal
-│   ├── jigsaw_train_raw.csv        # Data berlabel Kaggle
-│   └── processed/                  # Hasil master preprocessing
-│       ├── jigsaw_train_split.csv
-│       ├── jigsaw_validation_split.csv
-│       └── jigsaw_test_split.csv
-├── artifacts/                      # Lokal, dua vectorizer dan enam matriks sparse
-└── notebooks/
-    ├── 00_master_preprocessing.ipynb
-    ├── 01_jigsaw_eda.ipynb
-    ├── 01_shared_tfidf.ipynb
-    ├── E0_baseline.ipynb
-    ├── E1_naive_bayes.ipynb
-    ├── E2_weighted_lr.ipynb
-    ├── E3_character_tfidf.ipynb
-    └── E4_linear_svm.ipynb
-```
+**S2–S5 bisa dikembangkan paralel** dengan kontrol yang sama. S2 dan S3 memakai kontrol Logistic Regression, S4 mengerjakan DistilBERT secara terpisah, dan S5 bisa mulai dari `val_scores_lr.csv` dengan mengubah keputusan tanpa training ulang. Protokol S5 membedakan probabilitas LR/NB/DistilBERT dari decision score SVM.
+
+## Evaluasi bersama
+
+Metrik utama **Macro-F1**, dengan Micro-F1, precision, recall, F1, Average Precision per label, dan macro-AP sebagai pelengkap. Pada baseline, ambang model probabilistik adalah `>= 0.5` dan batas decision score LinearSVC adalah `>= 0`. AP dihitung dari skor kontinu. Catat konfigurasi, waktu fit/inference, serta set dan urutan ID pada setiap hasil skor yang diekspor.
+
+Gunakan validation untuk eksperimen dan pemilihan. Setelah baseline terkumpul, pilih kandidat, integrasikan tiga komponen yang kompatibel, lalu lakukan ablation terhadap model penuh dengan melepas satu komponen per percobaan. Jika model utama berbeda, hasil S2/S3 pada Logistic Regression tetap berstatus studi komponen pendahuluan. Bekukan keputusan sebelum evaluasi final pada test.
 
 ## Cara menjalankan
 
-Gunakan `notebooks/` sebagai working directory kernel. Jika CSV master dan artefak TF-IDF dari tim sudah tersedia, langsung jalankan notebook skenario kamu. Gunakan output E0 yang tersimpan sebagai pembanding awal. Jika CSV yang kamu punya masih memakai nama lama, cukup ubah namanya sesuai tabel ini.
+1. Gunakan `notebooks/` sebagai working directory. Jika master split dan artefak dari tim sudah tersedia, langsung buka notebook skenario kamu.
+2. Untuk memulai dari awal, ekstrak `train.csv` Kaggle sebagai `data/jigsaw_train_raw.csv`. Jalankan [master preprocessing](notebooks/00_master_preprocessing.ipynb), lalu [shared TF-IDF](notebooks/01_shared_tfidf.ipynb). Dataset dan artefak berada di penyimpanan lokal.
+3. Jalankan [S1](notebooks/S1_model_benchmarking.ipynb) dengan `pandas`, `numpy`, `scipy`, `scikit-learn`, dan `joblib` di kernel. S1 menggunakan artefak Word TF-IDF yang tersedia. Hasilnya ada di `outputs/baseline/`.
+4. Untuk S2 atau S3, pilih satu `variant` sebelum menjalankan notebook. Untuk S4, siapkan PyTorch, Transformers, dan checkpoint DistilBERT. Serahkan tiga CSV dari `outputs/s4/` kepada tim S1 setelah hasil baseline tersedia dan ID validation cocok.
 
-| Nama lama | Nama sekarang |
-| --- | --- |
-| `data/train.csv` | `data/jigsaw_train_raw.csv` |
-| `data/processed/train.csv` | `data/processed/jigsaw_train_split.csv` |
-| `data/processed/val.csv` | `data/processed/jigsaw_validation_split.csv` |
-| `data/processed/test.csv` | `data/processed/jigsaw_test_split.csv` |
+## Struktur inti
 
-Untuk menyiapkan proyek dari awal, ekstrak `train.csv` dari `train.csv.zip` Kaggle dan simpan sebagai `data/jigsaw_train_raw.csv`. Ketiga file `*_split.csv` dibuat dari data berlabel tersebut. File `test.csv` dari Kaggle adalah data kompetisi yang terpisah. `.gitignore` mengecualikan `data/` dan `artifacts/`. [Dataset Jigsaw di Kaggle](https://www.kaggle.com/competitions/jigsaw-toxic-comment-classification-challenge/data)
-
-Pasang dependensi pada environment kernel yang dipakai.
-
-```bash
-python -m pip install ipykernel pandas numpy scipy scikit-learn joblib matplotlib seaborn iterative-stratification==0.1.9
+```text
+notebooks/
+  01_jigsaw_eda.ipynb
+  00_master_preprocessing.ipynb
+  01_shared_tfidf.ipynb
+  S1_model_benchmarking.ipynb
+  S2_class_imbalance.ipynb
+  S3_text_representation.ipynb
+  S4_deep_learning.ipynb
+  E1_naive_bayes.ipynb            # Catatan historis
+outputs/baseline/
+  metrics.csv
+  per_label_metrics.csv
+  val_scores_lr.csv
+  val_scores_nb.csv
+  val_scores_svm.csv
+  val_scores_tree.csv
+  val_scores_rf.csv
 ```
 
-Jalankan notebook dalam urutan berikut.
+Kode dan hasil E0 serta E4 lama ada di lampiran S1. Hasil balanced weighting E2 dan Character TF-IDF E3 tersimpan di lampiran notebook masing-masing. [Eksperimen awal Naive Bayes](notebooks/E1_naive_bayes.ipynb)
 
-1. [Master preprocessing](notebooks/00_master_preprocessing.ipynb) untuk menyiapkan tiga CSV bersama.
-2. [Shared TF-IDF](notebooks/01_shared_tfidf.ipynb) untuk menyiapkan matriks dan vectorizer.
-3. [E0 baseline](notebooks/E0_baseline.ipynb), bagian 1–5. Bagian 6 opsional dan memakai `snowballstemmer==3.2.1` untuk percobaan stemming.
-4. E1–E4 sesuai pembagian anggota. Pakai CSV dan matriks bersama untuk membandingkan hasil.
+## Hasil S1 pada validation
 
-## Metrik evaluasi
+| Baseline | Macro-F1 | Micro-F1 | Macro-AP |
+|---|---:|---:|---:|
+| Logistic Regression | 0,4757 | 0,6625 | 0,6127 |
+| Multinomial Naive Bayes | 0,2473 | 0,4725 | 0,4240 |
+| LinearSVC | **0,5497** | **0,7169** | **0,6164** |
+| DistilBERT | Pending | — | — |
+| Decision Tree | 0,4748 | 0,6069 | 0,4063 |
+| Random Forest | 0,0012 | 0,0017 | 0,4932 |
 
-| Metrik | Cara membaca |
-| --- | --- |
-| **Macro-F1**, metrik utama | Hitung F1 per label, lalu rata-ratakan. Setiap label punya bobot sama. |
-| Micro-F1 | Gabungkan semua keputusan label, lalu hitung F1. |
-| Precision per label | Dari komentar yang ditandai positif, berapa yang benar-benar positif. |
-| Recall per label | Dari semua komentar yang benar-benar positif, berapa yang ditemukan. |
-| F1 per label | Gabungkan precision dan recall untuk satu label. |
-| Average Precision (AP) per label | Ringkas kurva precision–recall berdasarkan urutan skor model. |
+Decision Tree dan Random Forest memakai Word TF-IDF yang sama, kedalaman maksimal 12, dan minimal 5 contoh per leaf. Random Forest memakai 30 pohon per label dan `max_features="sqrt"`. Pada threshold 0,5, Random Forest menghasilkan 3 prediksi label positif dari 95.562 keputusan label di validation.
 
-Gunakan validation untuk membandingkan skenario dan memilih konfigurasi. Gunakan test untuk evaluasi final setelah model, preprocessing, dan threshold ditetapkan. Laporkan juga waktu training.
+## Referensi utama
 
-## Progres saat ini
-
-Master preprocessing dan shared TF-IDF sudah menghasilkan artefak bersama. Output baseline E0–E4 berikut tersimpan di notebook dan berasal dari validation.
-
-| Skenario | Micro-F1 | Macro-F1 |
-| --- | ---: | ---: |
-| E0 — Logistic Regression | 0,6625 | 0,4757 |
-| E1 — Multinomial Naive Bayes | 0,4725 | 0,2473 |
-| E2 — Weighted Logistic Regression | 0,6837 | **0,5753** |
-| E3 — Character TF-IDF | 0,6893 | 0,4910 |
-| E4 — Linear SVM | **0,7169** | 0,5497 |
+*An Integrated Transformer Architecture for Automated Detection of Toxic Language and Sentiment in Online Comments* (IEEE, 2026, DOI `10.1109/IC-ICNS68863.2026.11537651`). Proyek ini berfokus pada bagian toxicity. Kesetaraan split dan protokol perlu diperiksa sebelum membandingkan skor dengan paper.

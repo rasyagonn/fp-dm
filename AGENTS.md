@@ -1,118 +1,109 @@
-# AGENTS.md — Jigsaw Toxic Comment Classification
+# AGENTS.md — Jigsaw Toxic Comment Classification (Strategi V2)
 
-## 1. Role and project context
+## 1. Peran dan prinsip
+Kamu adalah coding agent untuk proyek akhir Data Mining mahasiswa, bukan platform MLOps. Kerjakan perubahan sekecil mungkin, hasil harus mudah diperiksa di Jupyter Notebook. Jangan menyetujui klaim yang tidak didukung output eksperimen. Utamakan correctness, reproducibility, interpretability, dan simplicity.
 
-You are the coding agent for a **student end-to-end NLP / machine-learning project**, not a production ML platform and not a novel research paper. Work as a careful, pragmatic data scientist: prefer correct, readable, reproducible experiments over complex architecture or impressive-looking dashboards.
+**WAJIB sebelum coding:** baca notebook yang sudah ada, README (jika ada), dan cek struktur/path aktual. Pertahankan kode, data, dan output historis; jangan menimpa eksperimen lama tanpa backup. Laporkan asumsi, kendala, serta perubahan yang benar-benar dijalankan.
 
-The goal is to analyze English Wikipedia comments and predict **six independent binary toxicity labels**:
+## 2. Masalah penelitian dan data
+- Task: supervised **multi-label binary classification** pada komentar berbahasa Inggris, bukan multiclass atau sentiment analysis.
+- Label berurutan: `toxic`, `severe_toxic`, `obscene`, `threat`, `insult`, `identity_hate`.
+- Sumber: dataset berlabel Jigsaw Toxic Comment Classification Challenge (`train.csv`, 159.571 baris awal menurut audit). Jangan gunakan Kaggle `test_labels.csv` berisi -1 sebagai label training.
+- Paper referensi: *An Integrated Transformer Architecture for Automated Detection of Toxic Language and Sentiment in Online Comments* (IEEE 2026; DOI 10.1109/IC-ICNS68863.2026.11537651). Paper menguji BERT untuk toxicity dan RoBERTa untuk sentiment. Proyek kita **hanya toxicity**. Skor paper adalah klaim literatur, bukan skor eksperimen lokal yang langsung dapat dibandingkan tanpa kecocokan protokol.
+- Master preprocessing lama menggunakan kurasi duplikat/konflik label, minimal cleaning, dan iterative multi-label stratification ~80/10/10. Output sebelumnya melaporkan 159.272 baris hasil kurasi. Angka tersebut adalah hasil historis; verifikasi dari output aktual sebelum menuliskannya sebagai hasil baru.
 
-`toxic`, `severe_toxic`, `obscene`, `threat`, `insult`, `identity_hate`.
+## 3. Keputusan desain eksperimen yang telah disepakati
+Ada **lima skenario penelitian**, plus integrasi dan ablation akhir.
 
-This is **multi-label text classification**, not ordinary multiclass classification, binary hate-speech detection, or sentiment analysis. A comment may have zero, one, or multiple positive labels. The eventual deliverables are exploratory analysis, preprocessing decisions, five comparable modelling scenarios, evaluation, and a small Streamlit demo. The primary learning outcomes are **EDA, preprocessing, modelling, and rigorous interpretation of results**.
+| ID | Tujuan | Eksperimen awal yang boleh dikerjakan tanpa menunggu skenario lain |
+|---|---|---|
+| S1 | **Unified baseline benchmarking** ML + DL | OvR Logistic Regression, MultinomialNB, LinearSVC pada shared Word TF-IDF; baseline DistilBERT disediakan S4 |
+| S2 | **Class imbalance handling** | Logistic Regression + Word TF-IDF tanpa weighting vs balanced weighting vs bobot moderat; sampling hanya jika terencana dan hanya train |
+| S3 | **Text representation** | Logistic Regression tanpa class weighting; Word TF-IDF vs Character TF-IDF vs Hybrid TF-IDF |
+| S4 | **Deep Learning** | `distilbert-base-uncased`: baseline, token-length audit, variasi max_length, learning rate, fine-tuning/regularisasi secara terbatas |
+| S5 | **Threshold/decision optimization** | Mulai dari skor validation Logistic Regression; default vs global vs per-label threshold; nantinya terapkan protokol yang sama pada model lain |
 
-### Source data
+**DistilBERT adalah jalur pengembangan S4 tersendiri**, tetapi baseline DistilBERT harus masuk tabel S1 sehingga perbandingan semua algoritma ML dan DL tetap terpusat. Jangan melatih DistilBERT duplikat di S1 dan S4.
 
-- Kaggle: **Jigsaw Toxic Comment Classification Challenge**.
-- Provided archive: `jigsaw-toxic-comment-classification-challenge.zip` (locate by filename; do not hard-code a user's machine-specific absolute path).
-- Nested members include `train.csv.zip`, `test.csv.zip`, `test_labels.csv.zip`, `sample_submission.csv.zip`.
-- The principal dataset is the labeled **`train.csv`** inside `train.csv.zip`.
-- Verified against the supplied original archive (2026-12-01): **159,571 rows, 8 columns, 0 missing cells, 0 exact duplicate comment strings**; positive labels: `toxic=15294`, `severe_toxic=1595`, `obscene=8449`, `threat=478`, `insult=7877`, `identity_hate=1405`.
-- A simple normalization (`strip` + lowercase + collapse whitespace) identified **258 duplicate rows beyond first occurrences, distributed across 235 groups**, including **41 groups with conflicting label vectors**. These are preliminary audit references; recompute in the notebook and report your own verified numbers. Changing normalization rules may change the counts.
-- The official competition `test_labels.csv` may contain `-1` entries: do not treat them as binary ground truth or merge them into training indiscriminately.
+## 4. Tahapan penelitian
+1. Master EDA dan preprocessing bersama.
+2. S1 benchmark awal; S2/S3/S4/S5 boleh berjalan **paralel** memakai kontrol yang telah dibekukan.
+3. Satukan prediksi validation dan evaluasi semua baseline dengan protokol identik; pilih kandidat model utama.
+4. Integrasi komponen yang menjanjikan dan **kompatibel** dengan model utama; jika model utama berubah, nyatakan alasan dan bedakan baseline vs pengembangan.
+5. Ablation study terhadap **tiga komponen** pada full model (full vs tiga one-at-a-time removals); retrain untuk perubahan training/fitur, tak perlu retrain untuk threshold.
+6. Bekukan seluruh keputusan, evaluasi test satu kali, analisis error, lalu bandingkan paper dengan keterbatasan kesetaraan eksperimen dijelaskan.
 
-### Research reference
+Hasil S2/S3 pada Logistic Regression adalah **studi komponen pendahuluan** jika model pemenang akhirnya bukan Logistic Regression; jangan mengklaim ini ablation dari model pemenang. S4 DistilBERT tambahan juga tidak otomatis menjadi novelty bila bukan pemenang benchmark.
 
-The supplied 2026 IEEE conference paper, **“An Integrated Transformer Architecture for Automated Detection of Toxic Language and Sentiment in Online Comments”** (DOI: `10.1109/IC-ICNS68863.2026.11537651`), uses BERT on Jigsaw's six toxicity labels and separately RoBERTa on Sentiment140 for sentiment, then combines predictions in an app. **Our project uses only the Jigsaw toxicity task.** Do not add Sentiment140, RoBERTa sentiment analysis, or Django merely to copy the paper. Treat reported paper metrics as *literature claims*, not locally achieved scores. Its dataset/split/support reporting needs critical reading; do not assume its results are directly reproducible.
+## 5. Data preparation dan anti-leakage
+- Gunakan `data/processed/jigsaw_train_split.csv`, `jigsaw_validation_split.csv`, dan `jigsaw_test_split.csv` dari master. **Jangan split ulang** pada setiap notebook.
+- Pertahankan `id`, `comment_text`, `clean_text`, dan enam label; urutan label dan ID harus cocok di semua prediksi.
+- Minimal cleaning: HTML entity decoding, whitespace normalization, strip. Jangan menghapus negasi, stopwords, tanda baca, melakukan stemming/lemmatization, atau lowercase permanen tanpa eksperimen yang jelas.
+- Audit duplikat ternormalisasi dan konflik label dalam master. Jangan silently repair label.
+- **Fit** TF-IDF hanya pada train. Validation/test hanya di-`transform`. Untuk semua baseline ML (LR/NB/SVM) gunakan **Word TF-IDF yang identik**; Character/Hybrid khusus S3.
+- DistilBERT menggunakan tokenizer pretrained dan `attention_mask`, bukan TF-IDF. Sama **data split/targets/cleaning dasar**, berbeda representasi yang memang dibutuhkan arsitektur.
+- Imbalance weights dihitung dari train saja; resampling hanya train. Jangan mencampur test dalam pemilihan model, threshold, fitur, preprocessing, atau hyperparameter.
+- Cegah duplicate leakage dan periksa sebaran label (khususnya threat). Jika ada kebijakan yang mengubah baris master, semua eksperimen perlu regenerasi secara konsisten dan dicatat.
 
-## 2. Five team scenarios — shared context, NOT today's assignment
+## 6. Konfigurasi awal S1 (bukan hyperparameter optimal)
+- Shared Word `TfidfVectorizer(lowercase=True, ngram_range=(1,2), min_df=3, max_features=100000, sublinear_tf=True)`; default L2 norm; vocabulary fit train.
+- B1: `OneVsRestClassifier(LogisticRegression(C=1.0, max_iter=1000, solver='liblinear', class_weight=None, random_state=42))`.
+- B2: `OneVsRestClassifier(MultinomialNB(alpha=1.0))`.
+- B3: `OneVsRestClassifier(LinearSVC(C=1.0, class_weight=None, random_state=42))`.
+- B4: DistilBERT baseline dari S4; 6 output logits, BCE-with-logits, tanpa weighted loss pada kontrol awal, detail training dan checkpoint didokumentasikan sebelum running.
+- Baseline benchmark **tidak** menggunakan balanced weight, hybrid, threshold tuning, dan search otomatis. Komponen tersebut menjadi eksperimen pengembangan terpisah.
+- S1 **memuat dan memvalidasi artefak bersama yang sudah tersedia**. Jika belum lengkap, siapkan lewat notebook shared TF-IDF dari master yang sama sebelum menjalankan S1.
 
-| ID | Experimental question | Intended method |
-| --- | --- | --- |
-| S1 | How strong is a simple baseline? | Word TF-IDF `(1,2)` + one-vs-rest Logistic Regression, unweighted |
-| S2 | Does weighting help minority labels? | Same as S1, but `class_weight="balanced"` for each binary classifier |
-| S3 | Do character patterns help with obfuscated spelling? | Character TF-IDF `(3,5)` + one-vs-rest Logistic Regression, unweighted |
-| S4 | Does changing classifier help? | Same word TF-IDF as S1 + one-vs-rest Linear SVM, unweighted |
-| S5 | Does contextual representation help? | Fine-tune `distilbert-base-uncased` with six-label BCE-with-logits |
+## 7. Protokol evaluasi wajib
+- Metrik utama **Macro-F1** (rata-rata F1 keenam label), pendukung Micro-F1, precision/recall/F1 per label, Average Precision (AP) per label serta macro-AP, waktu fit dan inference (dengan catatan hardware bila tersedia).
+- Gunakan default threshold di S1: LR/NB probabilitas >=0.5, LinearSVC decision score >=0. Jangan mengartikan LinearSVC score sebagai probabilitas.
+- AP dihitung dari **skor kontinu**, bukan prediksi biner, dan tidak berubah akibat threshold.
+- Untuk eksperimen threshold S5, hitung threshold menggunakan validation atau calibration/OOF train dengan prosedur yang sudah disepakati; bedakan hasil hasil pemilihan vs estimasi final. Evaluasi test hanya setelah freeze.
+- Semua eksperimen menghasilkan CSV skor validation **dengan ID** dan enam kolom skor berurutan, serta `score_type` di metadata; pemeriksaan exact set dan order ID wajib. Gunakan format file yang stabil dan sederhana.
+- Jangan membandingkan default-threshold satu model dengan optimized-threshold model lain lalu menyebutnya perbandingan algoritma murni. Catat kontrol dan perlakuan, perubahan tunggal, hipotesis dan hasil.
+- Hindari cherry-picking, banyak percobaan tanpa batas, dan overfitting validation. Rencanakan beberapa konfigurasi sebelum eksperimen, catat seluruh hasil, termasuk yang menurun.
 
-All scenarios must eventually share the **same curated rows, six target columns, and persisted train/validation/test indices**, with comparable metrics and leakage controls. S1 vs S2/S3/S4 are relatively controlled comparisons. S5 is an **end-to-end model-family comparison**; its differences cannot be attributed solely to one preprocessing operation. A simple Streamlit app may later run the chosen model. LinearSVC decision scores are **not probabilities** unless calibrated properly.
+## 8. Model selection, integrasi, ablation
+- Pilih baseline S1 menggunakan Macro-F1 validation dengan metrik per label dan biaya komputasi sebagai konteks. Jika ada perbedaan karena default threshold, jelaskan dan sajikan evaluasi threshold-tuned sebagai analisis lanjutan yang terpisah.
+- Tiga komponen ablation ditetapkan **setelah** integrasi, dan harus ada dalam full model yang sama. Bukan tiga algoritma yang tidak kompatibel.
+- Ablation minimal: full model, without-A, without-B, without-C; setiap pengurangan kembali ke nilai baseline komponen yang ditetapkan. Bandingkan Macro-F1, Micro-F1, AP, biaya dan per-label; threshold sendiri tidak memerlukan retrain.
+- Tidak perlu klaim 'novel method' tanpa kontribusi yang benar-benar dibuktikan.
 
-**Do not implement these models until explicitly asked. The immediate task is EDA.**
+## 9. Gaya coding/notebook
+- Jupyter Notebook linear, bagian Markdown singkat (tujuan, metode, hasil, interpretasi). Pakai pandas, numpy, scipy, scikit-learn, joblib; untuk S4 baru torch/transformers.
+- **JANGAN** membuat custom class, generator proyek, pipeline auto-eksperimen, helper rumit, YAML config, registry, banyak file `.py`, CLI, dynamic path discovery, dashboard, atau abstraksi berlebih.
+- Path sederhana, konsisten dengan struktur proyek aktual; jangan hardcode path komputer pribadi. Tampilkan input/output file secara jelas.
+- Pertahankan sparse TF-IDF; jangan `.toarray()` seluruh dataset. Jangan load CSV test pada training/tuning.
+- Set seed saat relevan, catat dependency library, pastikan cell berjalan dari atas ke bawah, output hanya dari eksekusi nyata; kesalahan resource atau dependency dijelaskan jujur.
+- Jangan membuat grafik tanpa tujuan atau menambahkan model baru tanpa permintaan.
 
-## 3. Immediate scope: EDA ONLY
+## 10. Struktur proyek target (sesuaikan dengan file aktual)
+```
+project/
+  AGENTS.md
+  README.md
+  data/processed/jigsaw_train_split.csv, jigsaw_validation_split.csv, jigsaw_test_split.csv
+  artifacts/word_tfidf.joblib, X_train_word.npz, X_val_word.npz
+  notebooks/
+    00_master_preprocessing.ipynb
+    01_shared_tfidf.ipynb       # jika sudah ada
+    S1_model_benchmarking.ipynb
+    S2_class_imbalance.ipynb
+    S3_text_representation.ipynb
+    S4_deep_learning.ipynb
+  outputs/baseline/               # metrics.csv, per_label_metrics.csv, val_scores_*.csv
+```
+Gunakan notebook lama untuk refactor dan simpan kode serta output historisnya. S5 baru menggunakan notebook evaluasi lama jika ada yang cocok. Jangan membuat placeholder kosong atau skor fiktif.
 
-On the current request, create **one clean, executable Jupyter notebook**:
+## 11. Batas scope saat ini
+**Jalankan S1 baseline Machine Learning.** Refactor notebook lama untuk menyiapkan S2, S3, dan awal S4. Pertahankan LinearSVC sebagai bagian S1 dan tandai DistilBERT pending sampai baseline S4 tersedia. Saat refactor ini, training S2–S4, optimasi threshold, integrasi, ablation, dan evaluasi test ditunda.
 
-`notebooks/01_jigsaw_eda.ipynb`
-
-Its purpose is to validate and understand the original dataset, then produce evidence-based recommendations for both TF-IDF and DistilBERT. Do **not** train classifiers, fit TF-IDF, tune hyperparameters, resample, implement a production pipeline, deploy Streamlit, or modify original CSV files during EDA.
-
-A concise markdown report is optional **only if requested**; the notebook must be the single source of truth. Do not create a forest of helper modules, package structures, registries, CLI scripts, classes, configurations, or documents for this stage.
-
-### Recommended notebook sequence
-
-1. **Title, goals, scope**: short Markdown; identify this as Jigsaw multi-label EDA.
-2. **Imports, paths, setup**: few dependencies; deterministic sample seed (e.g. 42); find and read `train.csv` from nested ZIP in memory; no need to extract whole archive. Fail with an actionable error if the archive is missing.
-3. **Data integrity**: shape, columns, dtypes, label binary validity, missing/blank text, duplicate IDs, exact and normalized duplicate counts. Display **small and safely truncated** samples.
-4. **Duplicate conflicts**: count normalized duplicate groups and conflicting six-label vectors; show a small set of masked/truncated examples; do not silently delete or reconcile.
-5. **Target distribution**: positive/negative counts and rates for six labels; `any_toxic` indicator **for EDA only**; number of positive labels per row; label cardinality/density.
-6. **Label relationships**: co-occurrence matrix, conditional probabilities, top label combinations; explain that multiple positive labels may overlap.
-7. **Text properties**: character and approximate word counts, percentiles, length distributions, long-text outliers, comparisons by `any_toxic` and label.
-8. **Selected linguistic patterns**: URL, markup, repeated punctuation, capitalization, newline and non-ASCII incidence where useful; do not confuse all such patterns with noise.
-9. **Lexical exploration**: top word/unigram and bigram frequencies, contrasting selected subsets; avoid printing offensive material gratuitously. Fit statistical counts on the analysis sample only as descriptive EDA; **never label this as a deployed feature model**.
-10. **Optional DistilBERT token-length audit**: only if tokenizer is already available or can be loaded without disrupting the run. Quantify fraction of comments exceeding 128/256/512 tokens, accounting for special tokens. Sampling is fine if documented; do not confuse word counts with tokenizer counts. If dependencies/download unavailable, record as a limitation and move on.
-11. **EDA findings → decisions**: a compact summary table: `finding | numerical evidence | implications for TF-IDF | implications for DistilBERT | remaining uncertainty`.
-12. **Validation and finish**: check asserted invariants, summarize key risks, record analyses skipped and next steps. Do not proceed to training.
-
-Use a Markdown explanation directly **after each meaningful table or figure**, with: *what we see → why it matters → what we should investigate/do next*. Be skeptical of claims unsupported by data. Use simple visuals with readable axes and consistent denominators. Limit plots to useful questions, not plot count targets.
-
-## 4. Code quality and notebook conventions
-
-**Prioritize clean, educational, maintainable notebook code. No overengineering.**
-
-- Use straightforward `pandas`, `numpy`, `matplotlib`/`seaborn`, and `scikit-learn` utilities only when they add value. Transformer tokenizer is optional for the token-length audit.
-- Prefer short cells and meaningful variable names: `df`, `label_cols`, `label_counts`, `comment_length`, etc.
-- Avoid giant cells, deeply nested functions, unnecessary classes, decorators, abstract interfaces, data loaders, custom frameworks, `src/` scaffolding, Hydra/MLflow/W&B, databases, and complex logging.
-- Keep transformations transparent. Add a short helper function **only if logic is reused or meaningfully clarified**. Do not create a helper for every one-line operation.
-- Separate source dataframe from temporary analysis columns. Avoid accidental mutation; use `.copy()` if necessary.
-- Put a plain-English explanation for every non-obvious assumption (normalization, sampling, definition of a label statistic, limits of tokenizer estimates).
-- Show figures inline in the notebook. Save PNGs only if explicitly requested; do not create dozens of redundant artifacts.
-- Use a small number of clear Markdown headings, progress-friendly section numbering, and a final summary so a teammate can see where execution stopped.
-- Show runtime progress only for genuinely slow work (e.g. near-duplicate/token-length scans), and make expensive analyses optional or sampled.
-- Do not spam warnings, print complete long comments, or dump huge DataFrames.
-- Keep notebook cells executable top to bottom on a clean kernel. **No hidden global state** from previous runs.
-- Avoid `pip install` inside every notebook run. If a needed dependency is missing, state one minimal installation command and implement a reasonable fallback when possible.
-- Prefer CPU-friendly EDA; do not require GPU for this phase.
-- Use relative paths from project root or a simple user-editable `DATA_PATH`; never use a developer's private absolute directory.
-
-### Computation and memory
-
-159K comments are manageable in pandas, but pairwise near-duplicate scans are not. Never compute O(N²) text similarity. Prefer sample-based diagnostics or efficient candidate generation only if clearly justified. Do not convert a full sparse TF-IDF matrix to dense. When using NLP tokenizers on the full corpus, batch and report progress or take a documented reproducible sample. Favor reliable completion over exhaustive expensive extras.
-
-## 5. Experimental integrity rules (for future modelling)
-
-1. **Single authoritative dataset preparation and split** for the team; export split IDs only when the team approves a concrete duplicate/conflict policy. Target is 80/10/10, but proportions are a plan, not a verified split.
-2. Resolve duplicate groups **before split**, or keep all equivalent comments in the same split; assess group-aware leakage and limitations of iterative multi-label stratification.
-3. Fit vocabulary and IDF **on training only**. Validation selects settings/thresholds. Test is held out until final evaluation.
-4. For fair comparison, keep labels, rows, splits, and evaluation protocol constant. **Do not force identical text normalization on TF-IDF and DistilBERT** when inappropriate.
-5. Do not automatically remove negation words, punctuation, capitalization, or offensive terms; these can carry predictive information.
-6. Avoid standard SMOTE on high-dimensional sparse TF-IDF with multi-label targets as a default. S2 uses class weighting, not SMOTE; other sampling methods need explicit approval and controlled evaluation.
-7. Report **macro-F1, micro-F1, per-label precision/recall/F1 and PR-AUC**, plus confusion matrices per binary label where useful. Accuracy alone is misleading due to extreme imbalance.
-8. Start with threshold 0.5 where probability scores exist; if tuning, choose thresholds **using validation only** under the same policy. For LinearSVC, raw scores are not probabilities and zero is the default decision boundary; calibrate with a valid procedure if probabilities are needed.
-9. Record random seeds, versions, runtime/hardware, and costs for meaningful comparisons. Transformer preprocessing includes proper tokenizer, dynamic padding, and evidence-informed `max_length`.
-10. Clearly separate **observed results**, **paper-reported results**, **assumptions**, and **proposals**. Never fabricate results or present unrun experiments as completed.
-
-## 6. Scope control and completion criteria
-
-Before adding a feature, ask: **Does this help answer an EDA question or support a justified preprocessing decision?** If no, omit it. Do not create an app, architecture diagram, five notebooks, training code, synthetic text examples, dashboards, or extra configuration files unless directly requested.
-
-The EDA task is complete when:
-
-- `notebooks/01_jigsaw_eda.ipynb` exists and runs top-to-bottom (or clearly flags a documented optional dependency limitation).
-- Dataset counts, target distributions, duplicate conflicts, label overlaps, and text properties are calculated from the actual source.
-- Each key visualization has a short, evidence-based interpretation.
-- A final summary identifies leakage/imbalance risks and recommends **separate** traditional-ML and DistilBERT preprocessing, without training either.
-- The original source data are unchanged.
-
-In your final chat response, report: notebook path; analyses performed; 5–8 key numeric findings; what could not be verified; and the next safe step. Be concise and critical, not congratulatory.
-
-**Operating principle: simple code, honest analysis, reproducible notebooks, one step at a time.**
+## 12. Checklist selesai S1
+- [x] CSV master train dan val tersedia. Jumlah, ID, dan label terverifikasi.
+- [x] Shared Word TF-IDF cocok dengan train/val. Vocabulary dan IDF berasal dari train.
+- [x] Tiga model ML dilatih dengan kontrol yang sama.
+- [x] Macro-F1, Micro-F1, AP, dan tabel per label dihitung pada threshold default.
+- [x] ID dan skor enam label diekspor untuk ketiga model.
+- [x] Ringkasan benchmark disimpan. DistilBERT berstatus *pending* hingga hasil S4 tersedia.
+- [x] S1 memakai train dan validation, dengan konfigurasi awal tanpa tuning, weighting, atau resampling.
+- [x] README sesuai kondisi aktual. Kode dan output historis dipertahankan.
