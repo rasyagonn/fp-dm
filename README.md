@@ -25,11 +25,11 @@ Word TF-IDF memakai unigram dan bigram, lowercase oleh vectorizer, `min_df=3`, `
 ## Skenario
 | Skenario | Fokus | Peran |
 |---|---|---|
-| [S1](notebooks/S1_model_benchmarking.ipynb) | Benchmark LR, Multinomial NB, Linear SVM, Decision Tree, Random Forest, dan DistilBERT | Lima model klasik sudah diuji. DistilBERT menunggu S4. |
-| [S2](notebooks/S2_class_imbalance.ipynb) | Imbalance | Siap memilih satu varian per run, yaitu kontrol, balanced weighting, custom weighting, atau label-aware oversampling train. |
-| [S3](notebooks/S3_text_representation.ipynb) | Representasi teks | Siap memilih Word, Character, Hybrid, atau Weighted Hybrid TF-IDF. Classifier kontrolnya Logistic Regression tanpa bobot. |
-| [S4](notebooks/S4_deep_learning.ipynb) | Deep learning | Kode baseline DistilBERT dan audit token sudah disiapkan. Baseline belum dijalankan. |
-| S5 | Optimasi threshold | Mulai dari skor validation. Rencana mencakup default, global, per label, serta batas precision/recall. Belum ada notebook evaluasi lama yang cocok digunakan ulang. |
+| [S1](scenarios/S1_model_benchmarking.ipynb) | Benchmark LR, Multinomial NB, Linear SVM, Decision Tree, Random Forest, dan DistilBERT | Lima model klasik sudah diuji. DistilBERT menunggu S4. |
+| [S2](scenarios/S2_class_imbalance.ipynb) | Imbalance | Siap memilih satu varian per run, yaitu kontrol, balanced weighting, custom weighting, atau label-aware oversampling train. |
+| [S3](scenarios/S3_text_representation.ipynb) | Representasi teks | Siap memilih Word, Character, Hybrid, atau Weighted Hybrid TF-IDF. Classifier kontrolnya Logistic Regression tanpa bobot. |
+| [S4](scenarios/S4_deep_learning.ipynb) | Deep learning | Kode baseline DistilBERT dan audit token sudah disiapkan. Baseline belum dijalankan. |
+| S5 | Optimasi threshold | Mulai dari skor validation. Rencana mencakup default, global, per label, serta batas precision/recall. Notebook S5 akan ditempatkan di `scenarios/` saat tersedia. |
 
 **S2–S5 bisa dikembangkan paralel** dengan kontrol yang sama. S2 dan S3 memakai kontrol Logistic Regression, S4 mengerjakan DistilBERT secara terpisah, dan S5 bisa mulai dari `val_scores_lr.csv` dengan mengubah keputusan tanpa training ulang. Protokol S5 membedakan probabilitas LR/NB/DistilBERT dari decision score SVM.
 
@@ -41,9 +41,9 @@ Gunakan validation untuk eksperimen dan pemilihan. Setelah baseline terkumpul, p
 
 ## Cara menjalankan
 
-1. Gunakan `notebooks/` sebagai working directory. Jika master split dan artefak dari tim sudah tersedia, langsung buka notebook skenario kamu.
+1. Gunakan `notebooks/` sebagai working directory untuk EDA dan preprocessing, serta `scenarios/` untuk notebook skenario. Jika master split dan artefak dari tim sudah tersedia, langsung buka notebook skenario kamu.
 2. Untuk memulai dari awal, ekstrak `train.csv` Kaggle sebagai `data/jigsaw_train_raw.csv`. Jalankan [master preprocessing](notebooks/00_master_preprocessing.ipynb), lalu [shared TF-IDF](notebooks/01_shared_tfidf.ipynb). Dataset dan artefak berada di penyimpanan lokal.
-3. Jalankan [S1](notebooks/S1_model_benchmarking.ipynb) dengan `pandas`, `numpy`, `scipy`, `scikit-learn`, dan `joblib` di kernel. S1 menggunakan artefak Word TF-IDF yang tersedia. Hasilnya ada di `outputs/baseline/`.
+3. Jalankan [S1](scenarios/S1_model_benchmarking.ipynb) dengan `pandas`, `numpy`, `scipy`, `scikit-learn`, dan `joblib` di kernel. S1 menggunakan artefak Word TF-IDF yang tersedia. Hasilnya ada di `outputs/baseline/`.
 4. Untuk S2 atau S3, pilih satu `variant` sebelum menjalankan notebook. Untuk S4, siapkan PyTorch, Transformers, dan checkpoint DistilBERT. Serahkan tiga CSV dari `outputs/s4/` kepada tim S1 setelah hasil baseline tersedia dan ID validation cocok.
 
 ## Struktur inti
@@ -53,11 +53,12 @@ notebooks/
   01_jigsaw_eda.ipynb
   00_master_preprocessing.ipynb
   01_shared_tfidf.ipynb
+  E1_naive_bayes.ipynb            # Catatan historis
+scenarios/
   S1_model_benchmarking.ipynb
   S2_class_imbalance.ipynb
   S3_text_representation.ipynb
   S4_deep_learning.ipynb
-  E1_naive_bayes.ipynb            # Catatan historis
 outputs/baseline/
   metrics.csv
   per_label_metrics.csv

@@ -87,13 +87,14 @@ project/
   notebooks/
     00_master_preprocessing.ipynb
     01_shared_tfidf.ipynb       # jika sudah ada
+  scenarios/                   # working directory untuk notebook skenario
     S1_model_benchmarking.ipynb
     S2_class_imbalance.ipynb
     S3_text_representation.ipynb
     S4_deep_learning.ipynb
   outputs/baseline/               # metrics.csv, per_label_metrics.csv, val_scores_*.csv
 ```
-Gunakan notebook lama untuk refactor dan simpan kode serta output historisnya. S5 baru menggunakan notebook evaluasi lama jika ada yang cocok. Jangan membuat placeholder kosong atau skor fiktif.
+Gunakan notebook lama untuk refactor dan simpan kode serta output historisnya. S5 baru menggunakan notebook evaluasi lama jika ada yang cocok dan ditempatkan di `scenarios/` saat tersedia. Jangan membuat placeholder kosong atau skor fiktif.
 
 ## 11. Batas scope saat ini
 **Jalankan S1 baseline Machine Learning.** Refactor notebook lama untuk menyiapkan S2, S3, dan awal S4. Pertahankan LinearSVC sebagai bagian S1 dan tandai DistilBERT pending sampai baseline S4 tersedia. Saat refactor ini, training S2–S4, optimasi threshold, integrasi, ablation, dan evaluasi test ditunda.
