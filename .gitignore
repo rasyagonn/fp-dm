@@ -1,0 +1,12 @@
+# Dataset and generated TF-IDF artifacts
+/data/
+/artifacts/
+/jigsaw-toxic-comment-classification-challenge.zip
+
+# Local reference copy
+/An_Integrated_Transformer_Architecture_for_Automated_Detection_of_Toxic_Language_and_Sentiment_in_Online_Comments.pdf
+
+# Python and Jupyter
+/.venv/
+__pycache__/
+.ipynb_checkpoints/
