@@ -1,0 +1,2 @@
+experiment,model_id,model,score_type,threshold,validation_rows,macro_f1,micro_f1,score_file
+S4.0,B3,LinearSVC,decision_function,0.0,15927,0.5496922954121306,0.7168576104746317,val_scores_svm.csv
