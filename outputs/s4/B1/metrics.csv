@@ -1,0 +1,2 @@
+experiment,model_id,model,score_type,threshold,validation_rows,macro_f1,micro_f1,score_file
+S4.0,B1,Logistic Regression,probability,0.5,15927,0.4756890800732214,0.6624503071919046,val_scores_lr.csv
