@@ -1,0 +1,2 @@
+variant,score_type,threshold,macro_f1,micro_f1,macro_ap,fit_seconds,inference_seconds,train_rows,validation_rows
+S3.0,probability,0.5,0.4756890800732214,0.6624503071919046,0.6126838241283294,14.410348000004888,0.0434408001601696,127417,15927
