@@ -1,0 +1,2 @@
+configuration,model_id,S2,S3,S4,macro_f1,micro_f1,macro_ap,rare_macro_f1,score_type,threshold_protocol,features,fit_seconds,inference_seconds,active_components,base_model,imbalance,representation,validation_score_file,model_bundle,threshold_file,calibration_for_probability_average
+C6,M2,False,True,True,0.6250902971115467,0.7486977333521048,0.6368414726566478,0.4659228215108773,decision_function,S4.2 per-label CV,200000,131.96570549999979,1.787989500000549,2,LinearSVC OvR,none,S3.3,val_scores_M2.csv,../artifacts/linearsvc/combination/selected_model.joblib,thresholds.csv,True

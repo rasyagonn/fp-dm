@@ -1,0 +1,2 @@
+variant,model,score_type,threshold,features,sklearn_version,macro_f1,micro_f1,macro_ap,rare_macro_f1,rare_macro_ap,prep_seconds,fit_seconds,inference_seconds,train_rows,fit_rows,validation_rows
+S2.7,LinearSVC,decision_function,0.0,100000,1.9.1,0.5566261550276729,0.7159974093264249,0.6093127089905649,0.3700998751560549,0.3865323695381795,0.12772310000036668,8.360108900000341,0.032290000000102737,127417,130417,15927

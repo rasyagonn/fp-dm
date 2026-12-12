@@ -1,0 +1,2 @@
+epoch,train_loss,validation_loss,fit_seconds,inference_seconds
+1,0.047215436844426174,0.03924614963853637,2856.0734272,123.31928512400009

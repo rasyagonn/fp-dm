@@ -1,0 +1,2 @@
+model_id,model,representation,status,score_type,threshold,macro_f1,micro_f1,macro_ap,fit_seconds,inference_seconds,train_rows,validation_rows,score_file,cpu,thread_limit,sklearn_version,max_depth,min_samples_leaf,n_estimators,max_features
+B3,LinearSVC,Word TF-IDF,complete,decision_function,0.0,0.5496922954121306,0.7168576104746317,0.6164284107717272,10.548417500000141,0.04229129999930592,127417,15927,val_scores_svm.csv,"Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",2,1.9.1,,,,
