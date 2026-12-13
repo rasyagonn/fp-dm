@@ -11,8 +11,6 @@ from time import perf_counter
 import numpy as np
 from threadpoolctl import threadpool_limits
 
-from scenarios.predict_comment import clean_comment, load_models, predict_with_models
-
 
 MODELS = ("C6", "S5.3-A", "E7")
 MAX_CHARS = 5_000
@@ -75,6 +73,10 @@ def analyze_comment(text, config, root, pool):
         raise TypeError("Enter a text comment.")
     if len(text) > MAX_CHARS:
         raise ValueError(f"Enter up to {MAX_CHARS:,} characters.")
+    start_import = perf_counter()
+    from scenarios.predict_comment import clean_comment, load_models, predict_with_models
+
+    import_ms = (perf_counter() - start_import) * 1000
     clean = clean_comment(text)
     mode = config["deployment_model"]
     with pool["lock"], threadpool_limits(limits=CPU_THREADS):
@@ -95,7 +97,7 @@ def analyze_comment(text, config, root, pool):
                 _, _, pool["dl"] = load_models(root, {**config, "deployment_model": "dl"})
                 pool["dl_source"] = source
                 loaded = True
-        loading_ms = (perf_counter() - start_loading) * 1000 if loaded else 0.0
+        loading_ms = import_ms + (perf_counter() - start_loading) * 1000 if loaded else 0.0
         ml = pool["ml"] if mode in ("ml", "ensemble") else None
         dl = pool["dl"] if mode in ("dl", "ensemble") else None
         token_count, token_limit = None, None

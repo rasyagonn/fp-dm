@@ -1,9 +1,8 @@
 """ToxiGuard, a Streamlit interface for the frozen Jigsaw models."""
 
+from csv import DictReader
 from pathlib import Path
 
-import altair as alt
-import pandas as pd
 import streamlit as st
 
 from s8_runtime import MAX_CHARS, MODELS, analyze_comment, frozen_registry, new_model_pool
@@ -73,17 +72,26 @@ st.html("""
 @st.cache_data(show_spinner=False)
 def research_data():
     registry, manifest_hash = frozen_registry(ROOT)
-    s7 = ROOT / "outputs/s7"
-    metrics = pd.read_csv(s7 / "metrics.csv").set_index("model").loc[list(MODELS)]
-    if not metrics["manifest_sha256"].eq(manifest_hash).all():
+    with (ROOT / "outputs/s7/metrics.csv").open(encoding="utf-8", newline="") as source:
+        rows = {row["model"]: row for row in DictReader(source)}
+    if any(rows[model]["manifest_sha256"] != manifest_hash for model in MODELS):
         raise ValueError("The test metrics do not match the frozen S7 manifest.")
+    metrics = {model: {metric: float(rows[model][metric]) for metric in METRICS} for model in MODELS}
+    return registry, metrics
+
+
+@st.cache_data(show_spinner=False)
+def performance_data():
+    import pandas as pd
+
+    s7 = ROOT / "outputs/s7"
     layers = pd.read_csv(s7 / "per_label_metrics.csv")
     validation = pd.read_csv(s7 / "validation_test_comparison.csv")
     intervals = pd.read_csv(s7 / "bootstrap_comparison.csv")
     benchmark = pd.read_csv(ROOT / "outputs/s6/refinement/inference_benchmark.csv")
     benchmark = benchmark.assign(model=benchmark["model"].replace({"ML": "C6"}))
     benchmark = benchmark.set_index("model").loc[list(MODELS)].reset_index()
-    return registry, metrics, layers, validation, intervals, benchmark
+    return layers, validation, intervals, benchmark
 
 
 @st.cache_resource(show_spinner=False)
@@ -150,7 +158,7 @@ def analyzer(registry, metrics):
             st.subheader("Analyze a comment")
             model = st.selectbox("Model", MODELS, index=1, format_func=DISPLAY.get,
                                  key="model", on_change=reset_result)
-            f1 = metrics.at[model, "macro_f1"]
+            f1 = metrics[model]["macro_f1"]
             st.html(f'<div class="tg-model"><strong>Test Macro-F1 {f1:.4f}</strong><br>'
                     f'<span>{MODEL_DETAILS[model]}</span></div>')
             with st.form("comment_form", border=False):
@@ -188,6 +196,8 @@ def analyzer(registry, metrics):
 
 
 def horizontal_bars(frame, item, series, value, order, colors, *, height, title):
+    import altair as alt
+
     return (
         alt.Chart(frame).mark_bar(cornerRadiusEnd=3).encode(
             x=alt.X(f"{value}:Q", title=title, scale=alt.Scale(domain=[0, 1]),
@@ -203,6 +213,10 @@ def horizontal_bars(frame, item, series, value, order, colors, *, height, title)
 
 
 def performance(metrics, layers, validation, intervals, benchmark):
+    import altair as alt
+    import pandas as pd
+
+    metrics = pd.DataFrame.from_dict(metrics, orient="index")
     st.title("Model Performance")
     st.markdown('<p class="tg-detail">Frozen S7 evaluation on the internal Jigsaw test split.</p>',
                 unsafe_allow_html=True)
@@ -314,15 +328,18 @@ with st.sidebar:
     st.divider()
     st.caption("Jigsaw toxicity classification")
 
-try:
-    registry, metrics, per_label, validation, intervals, timings = research_data()
-except (ValueError, OSError, KeyError) as error:
-    st.error(f"Frozen research files are unavailable or invalid. {error}")
-    st.stop()
-
-if page == "Analyzer":
-    analyzer(registry, metrics)
-elif page == "Model Performance":
-    performance(metrics, per_label, validation, intervals, timings)
-else:
+if page == "About":
     about()
+else:
+    try:
+        registry, metrics = research_data()
+        if page == "Model Performance":
+            details = performance_data()
+    except (ValueError, TypeError, OSError, KeyError) as error:
+        st.error(f"Frozen research files are unavailable or invalid. {error}")
+        st.stop()
+
+    if page == "Analyzer":
+        analyzer(registry, metrics)
+    else:
+        performance(metrics, *details)
