@@ -1,3 +1,63 @@
+# ToxiGuard · S8
+
+ToxiGuard menjalankan moderasi komentar multilabel dengan tiga model dari S7. DistilBERT S5.3-A menjadi pilihan awal sesuai keputusan validation. LinearSVC memakai bundle C6 terkalibrasi. Hybrid Ensemble E7 memakai C6 dan checkpoint S5.3-C dengan bobot 50:50.
+
+Analyzer menjalankan inferensi ketika tombol **Analyze Comment** ditekan. Halaman **Model Performance** membaca agregat evaluasi yang tersimpan dan **About** menjelaskan label, metode, serta batas penggunaan.
+
+## Menjalankan aplikasi
+
+Gunakan Python 3.13. Jalankan dari folder aplikasi. Untuk Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Untuk Linux:
+
+```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+Buka http://localhost:8501. Instalasi memakai wheel PyTorch CPU. Aplikasi memuat C6 sesuai kebutuhan dan menyimpan maksimal satu checkpoint DistilBERT dalam cache bersama. Pemilihan checkpoint dan inferensi dikunci dalam satu operasi agar request antar-session tidak saling mengganti model. Hasil, waktu inferensi, dan pilihan pengguna disimpan per session.
+
+## Persiapan Streamlit Community Cloud
+
+Gunakan isi folder lokal `deployment_s8/` sebagai root repository untuk deployment. Folder tersebut memuat `app.py`, dependensi, konfigurasi dashboard, model inference, manifest S7, dan CSV agregat. Dari folder itu, aktifkan Git LFS sebelum memasukkan file model ke Git:
+
+```bash
+git init
+git lfs install --local
+git add .
+git lfs ls-files
+```
+
+Periksa bahwa dua `model.safetensors` tercatat di Git LFS. Folder deployment memuat satu bundle C6, checkpoint S5.3-A, dan checkpoint S5.3-C. Setelah repository disetujui dan dipublikasikan, masukkan koordinat repository dan `app.py` pada Streamlit Community Cloud. Pilih Python 3.13 di **Advanced settings**. [Pengaturan deployment](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) · [Struktur file dan Git LFS](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/file-organization)
+
+Hash model diperiksa saat model pertama kali dimuat. Jika Git LFS menghasilkan pointer tanpa model di checkout lokal, jalankan `git lfs pull` dari repository yang menyimpan file LFS tersebut. [Organisasi file Streamlit](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/file-organization)
+
+## Hasil verifikasi lokal
+
+Lima tes otomatis lulus dengan `python -m unittest discover -s tests -v` dari root proyek. Tes menjalankan ketiga model dengan komentar netral, insult, obscene, threat, identity hate, dan kombinasi label. Tes juga memeriksa input kosong, HTML, Unicode, batas karakter dan token, referensi checkpoint setelah pergantian, dua request serentak, hash artefak, serta kesamaan skor dan prediksi dengan `scenarios/predict_comment.py`. Chrome menampilkan ketiga halaman, empat grafik, tabel benchmark, dan formula ensemble. Analyzer juga diuji pada lebar layar 390 px. Paket terpisah menjalankan ketiga model dengan artefaknya sendiri.
+
+Pengukuran browser lokal menggunakan Windows, Intel Core i5-11400H, Python 3.13.3, Streamlit 1.68.0, dan dua thread CPU untuk inferensi. RAM RSS proses server tercatat **38 MiB** setelah startup, sekitar **202 MiB** pada Analyzer sebelum model dimuat, dan memuncak di **589 MiB** selama uji. Setelah pergantian DistilBERT → E7 → DistilBERT → E7, RSS pada saat hasil tampil sekitar **565 MiB**. Tes referensi model mengonfirmasi pelepasan checkpoint sebelumnya.
+
+| Mode | Waktu memuat pada permintaan pertama | Inferensi dengan cache hangat |
+| --- | ---: | ---: |
+| DistilBERT S5.3-A | 5.270 ms | 39,4 ms |
+| LinearSVC C6, setelah DistilBERT | 1.072 ms | 3,0 ms |
+| Hybrid Ensemble E7, dengan C6 sudah di cache | 455 ms | 35,9 ms |
+
+Klik pertama untuk DistilBERT memerlukan sekitar 6,50 detik hingga enam skor tampil di browser. Saat berpindah antara checkpoint S5.3-A dan S5.3-C, waktu memuat ulang berkisar 448–965 ms. Angka tersebut merupakan sampel dari pengujian lokal. Halaman Model Performance menampilkan benchmark S6 pada 160 komentar secara terpisah.
+
+Resolusi dependensi untuk wheel Linux x86-64 Python 3.13, termasuk PyTorch CPU, lulus pemeriksaan `pip --dry-run`. Paket lokal berisi 25 file dengan ukuran sekitar 553 MB. Verifikasi startup, batas RAM, dan pengambilan objek Git LFS di Streamlit Community Cloud menunggu persetujuan publikasi.
+
+---
+
 # Jigsaw Toxic Comment Classification — Strategi Eksperimen V2
 
 Proyek Data Mining ini membandingkan model klasik dan DistilBERT untuk menandai komentar Wikipedia berbahasa Inggris yang perlu ditinjau. Target Jigsaw berurutan dari `toxic`, `severe_toxic`, `obscene`, `threat`, `insult`, hingga `identity_hate`. Satu komentar dapat memiliki nol, satu, atau beberapa label positif. [Dataset Kaggle](https://www.kaggle.com/competitions/jigsaw-toxic-comment-classification-challenge/data)

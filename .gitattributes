@@ -1,0 +1,2 @@
+/artifacts/final/dl/model.safetensors filter=lfs diff=lfs merge=lfs -text
+/artifacts/final/refinement/dl/model.safetensors filter=lfs diff=lfs merge=lfs -text

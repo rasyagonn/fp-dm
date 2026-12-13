@@ -1,0 +1,152 @@
+{
+  "labels": [
+    "toxic",
+    "severe_toxic",
+    "obscene",
+    "threat",
+    "insult",
+    "identity_hate"
+  ],
+  "preprocessing": "HTML entity decoding, collapse whitespace, strip",
+  "fingerprints": {
+    "train": "c88bc5141712e61c832ecc834228ed58b09f3f788eb822e84710d52dff281863",
+    "validation": "59c8cd5729fb79033bbb6ccae156b55d0e812120a5d44da0caa4545293de1cad"
+  },
+  "ml": {
+    "model_id": "C6",
+    "artifact": "ml",
+    "model": "LinearSVC OvR",
+    "source_macro_f1": 0.6250902971115467,
+    "representation": "S3.3",
+    "class_weight": null,
+    "feature_order": [
+      "word",
+      "char"
+    ],
+    "block_weights": {
+      "word": 1.0,
+      "char": 0.5
+    },
+    "vectorizers": {
+      "word": {
+        "analyzer": "word",
+        "binary": false,
+        "decode_error": "strict",
+        "dtype": "<class 'numpy.float32'>",
+        "encoding": "utf-8",
+        "input": "content",
+        "lowercase": true,
+        "max_df": 1.0,
+        "max_features": 100000,
+        "min_df": 3,
+        "ngram_range": [
+          1,
+          2
+        ],
+        "norm": "l2",
+        "preprocessor": null,
+        "smooth_idf": true,
+        "stop_words": null,
+        "strip_accents": null,
+        "sublinear_tf": true,
+        "token_pattern": "(?u)\\b\\w\\w+\\b",
+        "tokenizer": null,
+        "use_idf": true,
+        "vocabulary": null
+      },
+      "char": {
+        "analyzer": "char",
+        "binary": false,
+        "decode_error": "strict",
+        "dtype": "<class 'numpy.float32'>",
+        "encoding": "utf-8",
+        "input": "content",
+        "lowercase": true,
+        "max_df": 1.0,
+        "max_features": 100000,
+        "min_df": 3,
+        "ngram_range": [
+          3,
+          5
+        ],
+        "norm": "l2",
+        "preprocessor": null,
+        "smooth_idf": true,
+        "stop_words": null,
+        "strip_accents": null,
+        "sublinear_tf": true,
+        "token_pattern": "(?u)\\b\\w\\w+\\b",
+        "tokenizer": null,
+        "use_idf": true,
+        "vocabulary": null
+      }
+    },
+    "calibration": {
+      "method": "sigmoid LogisticRegression",
+      "C": 1000000.0,
+      "folds": 3,
+      "seed": 42,
+      "features_fit": "fit Word TF-IDF and Character TF-IDF inside every train fold",
+      "source_sha256": "e8a577f2615ebc9cde06315dad95fdccf0d9fe069429a299ea89109845db971d",
+      "fingerprints": {
+        "train": "c88bc5141712e61c832ecc834228ed58b09f3f788eb822e84710d52dff281863",
+        "validation": "59c8cd5729fb79033bbb6ccae156b55d0e812120a5d44da0caa4545293de1cad"
+      },
+      "sklearn_version": "1.9.1"
+    },
+    "validation_probability_sha256": "fd0f1f9e13f8cb43904537fbb3a4ddc78e60983388617e6a23e7838b3be92fac",
+    "sha256": {
+      "model.joblib": "c9ca3352e75410ad187edf57053acf339ff49c8d47cd5546af72da3771c60586"
+    }
+  },
+  "dl": {
+    "candidate": "S5.3-A",
+    "model_id": "S5.2-128-lr1e-5",
+    "artifact": "dl",
+    "source_artifact": "artifacts/s5/S5.2-128-lr1e-5",
+    "tokenizer": "tokenizer.json",
+    "max_length": 128,
+    "learning_rate": 1e-05,
+    "balancing_alpha": 0.0,
+    "checkpoint_revision": "12040accade4e8a0f71eabdb258fecc2e7e948be",
+    "score_type": "sigmoid",
+    "sha256": {
+      "config.json": "6954c9381e5b963b9d672cb9c26fadea05464b368da1df583f85cb01f77a584a",
+      "model.safetensors": "8c85f678d46d54188d92329ceaa590011220d39ce64a35170ade27b9ef007d6a",
+      "tokenizer.json": "2fc687b11de0bc1b3d8348f92e3b49ef1089a621506c7661fbf3248fcd54947e",
+      "tokenizer_config.json": "04c4c3f8c445a1415ccbb7578053de0d66aeeb2f34b2bee6073e599cf39a0516"
+    }
+  },
+  "best_ensemble": "E7",
+  "best_ensemble_method": "Equal",
+  "deployment_method": "individual",
+  "threshold_protocol": "Full-validation refit after 5-fold multilabel-stratified comparison",
+  "deployment_model": "dl",
+  "deployment_rule_id": "S5.3-A",
+  "deployment_weights": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "deployment_thresholds": [
+    0.6733942,
+    0.25813165,
+    0.48026696,
+    0.30966341,
+    0.4032037,
+    0.3903342
+  ],
+  "deployment_validation_scores": "outputs/s6/val_scores_deployment.csv",
+  "seed": 42,
+  "software": {
+    "python": "3.13.3",
+    "numpy": "2.5.5",
+    "pandas": "3.1.0",
+    "scikit_learn": "1.9.1",
+    "transformers": "4.57.6",
+    "torch": "2.12.0+cpu"
+  }
+}

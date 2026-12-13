@@ -1,6 +1,27 @@
 # Dataset and generated TF-IDF artifacts
 /data/
-/artifacts/
+/artifacts/*
+!/artifacts/final/
+/artifacts/final/*
+!/artifacts/final/ensemble_config.json
+!/artifacts/final/ml/
+/artifacts/final/ml/*
+!/artifacts/final/ml/model.joblib
+!/artifacts/final/dl/
+/artifacts/final/dl/*
+!/artifacts/final/dl/config.json
+!/artifacts/final/dl/model.safetensors
+!/artifacts/final/dl/tokenizer.json
+!/artifacts/final/dl/tokenizer_config.json
+!/artifacts/final/refinement/
+/artifacts/final/refinement/*
+!/artifacts/final/refinement/ensemble_config.json
+!/artifacts/final/refinement/dl/
+/artifacts/final/refinement/dl/*
+!/artifacts/final/refinement/dl/config.json
+!/artifacts/final/refinement/dl/model.safetensors
+!/artifacts/final/refinement/dl/tokenizer.json
+!/artifacts/final/refinement/dl/tokenizer_config.json
 /jigsaw-toxic-comment-classification-challenge.zip
 
 # Local reference copy
@@ -8,5 +29,20 @@
 
 # Python and Jupyter
 /.venv/
+/deployment_s8/
 __pycache__/
 .ipynb_checkpoints/
+
+# Local credentials and environment variables
+/.streamlit/secrets.toml
+.env
+.env.*
+!.env.example
+.kaggle/
+kaggle.json
+
+# Row-level research data stays local.
+/outputs/s7/test_predictions_*.csv
+/outputs/s5/**/val_scores_*.csv
+/outputs/s6/val_scores_*.csv
+/outputs/s6/**/cross_fitted_predictions.npz
