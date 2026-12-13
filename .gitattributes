@@ -1,2 +1,9 @@
+# S7 verifies the original bytes of these JSON files with SHA-256.
+/artifacts/final/ensemble_config.json -text
+/artifacts/final/refinement/ensemble_config.json -text
+/artifacts/final/dl/*.json -text
+/artifacts/final/refinement/dl/*.json -text
+/outputs/s7/frozen_manifest.json -text
+
 /artifacts/final/dl/model.safetensors filter=lfs diff=lfs merge=lfs -text
 /artifacts/final/refinement/dl/model.safetensors filter=lfs diff=lfs merge=lfs -text
